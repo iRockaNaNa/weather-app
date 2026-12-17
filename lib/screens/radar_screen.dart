@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/weather_codes.dart';
 import '../services/purchase_service.dart';
 import '../services/radar_api.dart';
+import '../theme/metro_theme.dart';
 import '../widgets/weather_art.dart';
 import 'paywall_screen.dart';
 
@@ -162,21 +163,26 @@ class _RadarScreenState extends State<RadarScreen> {
   @override
   Widget build(BuildContext context) {
     final frames = _frames;
+    final palette = context.metro;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: palette.background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF1A1A2E),
+        backgroundColor: palette.background,
+        foregroundColor: palette.foreground,
         elevation: 0,
         title: Text(
-          'Radar — ${widget.cityName}',
-          style: const TextStyle(fontWeight: FontWeight.w800),
+          'radar — ${widget.cityName.toLowerCase()}',
+          style: TextStyle(
+            color: palette.foreground,
+            fontSize: 30,
+            fontWeight: FontWeight.w300,
+          ),
         ),
         actions: [
           IconButton(
             onPressed: _loading ? null : _load,
             icon: const Icon(Icons.refresh),
-            color: const Color(0xFF2B5FA8),
+            color: palette.accent,
             tooltip: 'Reload radar',
           ),
         ],
@@ -191,13 +197,16 @@ class _RadarScreenState extends State<RadarScreen> {
           }
           _ensureRunning();
           if (_loading) {
-            return const Center(
+            return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Loading radar…'),
+                  CircularProgressIndicator(color: palette.accent),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Loading radar…',
+                    style: TextStyle(color: palette.foreground),
+                  ),
                 ],
               ),
             );
@@ -229,30 +238,27 @@ class _RadarScreenState extends State<RadarScreen> {
           Container(
             width: 84,
             height: 84,
-            decoration: const BoxDecoration(
-              color: Color(0xFF2B5FA8),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
+            color: context.metro.accent,
+            child: Icon(
               Icons.lock_outline,
-              color: Colors.white,
+              color: context.metro.onAccent,
               size: 44,
             ),
           ),
           const SizedBox(height: 20),
-          const Text(
+          Text(
             'Live radar',
             style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF1A1A2E),
+              fontSize: 32,
+              fontWeight: FontWeight.w300,
+              color: context.metro.foreground,
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Premium unlocks the live radar map — watch rain move in real time.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 16, color: Color(0xFF555555)),
+            style: TextStyle(fontSize: 16, color: context.metro.muted),
           ),
           const SizedBox(height: 28),
           SizedBox(
@@ -291,15 +297,12 @@ class _RadarScreenState extends State<RadarScreen> {
             ),
             children: [
               TileLayer(
-                urlTemplate:
-                    'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName:
-                    'com.nanatechcreativestudios.weather',
+                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                userAgentPackageName: 'com.nanatechcreativestudios.weather',
               ),
               TileLayer(
                 urlTemplate: radarTemplate,
-                userAgentPackageName:
-                    'com.nanatechcreativestudios.weather',
+                userAgentPackageName: 'com.nanatechcreativestudios.weather',
                 errorTileCallback: (_, __, ___) => _onTileError(),
               ),
               RichAttributionWidget(
@@ -318,46 +321,50 @@ class _RadarScreenState extends State<RadarScreen> {
         if (_tilesFailed)
           Container(
             width: double.infinity,
-            color: const Color(0xFFFFF7E6),
+            color: context.metro.tile,
             padding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 10,
             ),
-            child: const Row(
+            child: Row(
               children: [
                 Icon(
                   Icons.cloud_off,
                   size: 18,
-                  color: Color(0xFFB45309),
+                  color: context.metro.accent,
                 ),
-                SizedBox(width: 8),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Some radar images aren\'t loading — check your connection.',
-                    style: TextStyle(fontSize: 13),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: context.metro.foreground,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
         Container(
-          color: Colors.white,
+          color: context.metro.background,
           padding: const EdgeInsets.fromLTRB(8, 8, 16, 16),
           child: SafeArea(
             top: false,
             child: Row(
               children: [
                 IconButton(
-                  onPressed:
-                      frames.frames.length > 1 ? _togglePlay : null,
+                  onPressed: frames.frames.length > 1 ? _togglePlay : null,
                   icon: Icon(
                     _playing ? Icons.pause : Icons.play_arrow,
                   ),
-                  color: const Color(0xFF2B5FA8),
+                  color: context.metro.accent,
                   tooltip: _playing ? 'Pause' : 'Play',
                 ),
                 Expanded(
                   child: Slider(
+                    activeColor: context.metro.accent,
+                    inactiveColor: context.metro.tile,
                     value: _frameIndex.toDouble(),
                     min: 0,
                     max: (frames.frames.length - 1).toDouble(),
@@ -376,10 +383,10 @@ class _RadarScreenState extends State<RadarScreen> {
                 ),
                 Text(
                   frame.label,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF1A1A2E),
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    color: context.metro.foreground,
                   ),
                 ),
               ],
@@ -391,7 +398,7 @@ class _RadarScreenState extends State<RadarScreen> {
   }
 }
 
-/// Friendly "Opps!" error view, matching the app's error screen.
+/// Friendly "opps!" error view, matching the app's Metro error screen.
 class _RadarError extends StatelessWidget {
   const _RadarError({required this.message, required this.onRetry});
 
@@ -400,73 +407,54 @@ class _RadarError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.metro;
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFFFF6B8A), Color(0xFFE91E63)],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
-      ),
+      color: palette.background,
       child: Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 32),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text(
-                'Opps!',
+              Text(
+                'opps!',
                 style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 40,
-                  fontWeight: FontWeight.w800,
+                  color: palette.foreground,
+                  fontSize: 56,
+                  fontWeight: FontWeight.w200,
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               Stack(
                 alignment: Alignment.center,
                 children: [
-                  WeatherArt(
+                  const WeatherArt(
                     kind: WeatherArtKind.cloudy,
-                    size: 220,
+                    size: 190,
                   ),
-                  const Icon(
+                  Icon(
                     Icons.close,
-                    color: Color(0xFFE91E63),
-                    size: 64,
+                    color: palette.accent,
+                    size: 52,
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               Text(
                 message,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.92),
+                  color: palette.muted,
                   fontSize: 16,
                   height: 1.5,
                 ),
               ),
-              const SizedBox(height: 32),
-              ElevatedButton(
+              const SizedBox(height: 28),
+              FilledButton(
                 onPressed: onRetry,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: const Color(0xFFE91E63),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 40,
-                    vertical: 16,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(30),
-                  ),
-                ),
-                child: const Text(
-                  'Try again',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                  ),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16),
+                  child: Text('Try again', style: TextStyle(fontSize: 17)),
                 ),
               ),
             ],

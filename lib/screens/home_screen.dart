@@ -7,6 +7,7 @@ import '../cubit/weather_state.dart';
 import '../models/weather.dart';
 import '../services/premium.dart';
 import '../services/purchase_service.dart';
+import '../theme/metro_theme.dart';
 import '../widgets/city_card.dart';
 import '../widgets/personality_line.dart';
 import 'city_detail_screen.dart';
@@ -14,8 +15,9 @@ import 'paywall_screen.dart';
 import 'radar_screen.dart';
 import 'settings_screen.dart';
 
-/// Home: "Chance of Bananas" title, search bar, colorful city cards.
-/// Long-press a card to remove that city.
+/// Home, Metro style: small-caps app title, big light "weather"
+/// header, square search field, city Live Tiles.
+/// Long-press a tile to remove that city.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -40,8 +42,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     setState(() => _searching = true);
-    final results =
-        await context.read<WeatherCubit>().searchCities(query);
+    final results = await context.read<WeatherCubit>().searchCities(query);
     if (!mounted) return;
     setState(() {
       _searching = false;
@@ -59,13 +60,11 @@ class _HomeScreenState extends State<HomeScreen> {
     // saved city. A city that is already saved can always be opened.
     final stateBefore = cubit.state;
     if (stateBefore is WeatherLoaded) {
-      final savedCount = stateBefore.cities
-          .where((w) => !w.city.isCurrentLocation)
-          .length;
+      final savedCount =
+          stateBefore.cities.where((w) => !w.city.isCurrentLocation).length;
       final hasGpsCity =
           stateBefore.cities.any((w) => w.city.isCurrentLocation);
-      final alreadySaved =
-          stateBefore.cities.any((w) => w.city.id == city.id);
+      final alreadySaved = stateBefore.cities.any((w) => w.city.id == city.id);
       if (!alreadySaved &&
           !PremiumRules.canAddCity(
             savedCityCount: savedCount,
@@ -80,8 +79,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) return;
     final state = cubit.state;
     if (state is WeatherLoaded) {
-      final index =
-          state.cities.indexWhere((w) => w.city.id == city.id);
+      final index = state.cities.indexWhere((w) => w.city.id == city.id);
       if (index >= 0) _openDetail(index);
     }
   }
@@ -97,9 +95,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Live radar, centered on the GPS city when there is one,
   /// otherwise on the first saved city. Free for everyone.
   void _openRadar(List<WeatherData> cities) {
-    final gps = cities
-        .where((w) => w.city.isCurrentLocation)
-        .firstOrNull;
+    final gps = cities.where((w) => w.city.isCurrentLocation).firstOrNull;
     final target = gps?.city ?? cities.first.city;
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -114,8 +110,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.metro;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: palette.background,
       body: SafeArea(
         child: BlocBuilder<WeatherCubit, WeatherState>(
           builder: (context, state) {
@@ -131,12 +128,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Chance of Bananas',
+                      const MetroAppTitle(),
+                      Text(
+                        'weather',
                         style: TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF1A1A2E),
+                          fontSize: 56,
+                          fontWeight: FontWeight.w200,
+                          height: 1.05,
+                          color: palette.foreground,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -147,20 +146,20 @@ class _HomeScreenState extends State<HomeScreen> {
                           IconButton(
                             onPressed: () => _openRadar(cities),
                             icon: const Icon(Icons.radar),
-                            color: const Color(0xFF2B5FA8),
+                            color: palette.accent,
                             tooltip: 'Live radar',
                           ),
                           IconButton(
                             onPressed: () =>
                                 context.read<WeatherCubit>().retryLocation(),
                             icon: const Icon(Icons.my_location),
-                            color: const Color(0xFF2B5FA8),
+                            color: palette.accent,
                             tooltip: 'Use my location',
                           ),
                           IconButton(
                             onPressed: () => SettingsScreen.open(context),
                             icon: const Icon(Icons.settings),
-                            color: const Color(0xFF2B5FA8),
+                            color: palette.accent,
                             tooltip: 'Settings',
                           ),
                         ],
@@ -169,15 +168,15 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 Padding(
-                  padding:
-                      const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
                   child: TextField(
                     controller: _searchController,
+                    style: TextStyle(color: palette.foreground),
                     textInputAction: TextInputAction.search,
                     onSubmitted: _runSearch,
                     decoration: InputDecoration(
                       hintText: 'Search for a city...',
-                      prefixIcon: const Icon(Icons.search),
+                      prefixIcon: Icon(Icons.search, color: palette.muted),
                       suffixIcon: _searching
                           ? const Padding(
                               padding: EdgeInsets.all(12),
@@ -191,13 +190,17 @@ class _HomeScreenState extends State<HomeScreen> {
                             )
                           : null,
                       filled: true,
-                      fillColor: const Color(0xFFF3F4F6),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(30),
+                      fillColor: palette.tile,
+                      hintStyle: TextStyle(color: palette.muted),
+                      border: const OutlineInputBorder(
+                        borderRadius: BorderRadius.zero,
                         borderSide: BorderSide.none,
                       ),
-                      contentPadding:
-                          const EdgeInsets.symmetric(vertical: 14),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.zero,
+                        borderSide: BorderSide(color: palette.accent, width: 2),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                   ),
                 ),
@@ -205,27 +208,19 @@ class _HomeScreenState extends State<HomeScreen> {
                   Container(
                     margin: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.10),
-                          blurRadius: 16,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
+                      color: palette.tile,
+                      border: Border.all(color: palette.accent, width: 1),
                     ),
                     child: ListView.separated(
                       shrinkWrap: true,
                       itemCount: _searchResults.length,
-                      separatorBuilder: (_, __) =>
-                          const Divider(height: 1),
+                      separatorBuilder: (_, __) => const Divider(height: 1),
                       itemBuilder: (context, i) {
                         final c = _searchResults[i];
                         return ListTile(
-                          leading: const Icon(
+                          leading: Icon(
                             Icons.location_on_outlined,
-                            color: Color(0xFF2B5FA8),
+                            color: palette.accent,
                           ),
                           title: Text(c.name),
                           subtitle: Text(
@@ -244,21 +239,26 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 14, vertical: 10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF7E6),
-                      borderRadius: BorderRadius.circular(14),
+                      color: palette.tile,
+                      border: Border(
+                        left: BorderSide(color: palette.accent, width: 4),
+                      ),
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.location_off,
                           size: 18,
-                          color: Color(0xFFB45309),
+                          color: palette.accent,
                         ),
                         const SizedBox(width: 8),
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Location is off — showing saved cities.',
-                            style: TextStyle(fontSize: 13),
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: palette.foreground,
+                            ),
                           ),
                         ),
                         TextButton(
@@ -272,8 +272,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 Expanded(
                   child: RefreshIndicator(
-                    onRefresh: () =>
-                        context.read<WeatherCubit>().refresh(),
+                    onRefresh: () => context.read<WeatherCubit>().refresh(),
                     child: ListView.builder(
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                       // One extra slot for the dialogue line, shown right
@@ -282,16 +281,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       // nothing for free users or when the toggle is off.
                       itemCount: cities.length + 1,
                       itemBuilder: (context, index) {
-                        final gpsIndex = cities.indexWhere(
-                            (w) => w.city.isCurrentLocation);
-                        final dialogueIndex = (gpsIndex >= 0 ? gpsIndex : 0) + 1;
+                        final gpsIndex =
+                            cities.indexWhere((w) => w.city.isCurrentLocation);
+                        final dialogueIndex =
+                            (gpsIndex >= 0 ? gpsIndex : 0) + 1;
                         if (index == dialogueIndex) {
                           return PersonalityLine(
                             data: cities[dialogueIndex - 1],
                           );
                         }
-                        final data = cities[
-                            index > dialogueIndex ? index - 1 : index];
+                        final data =
+                            cities[index > dialogueIndex ? index - 1 : index];
                         return CityCard(
                           data: data,
                           onTap: () => _openDetail(index),
@@ -302,11 +302,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                       .read<WeatherCubit>()
                                       .removeCity(data.city);
                                   if (context.mounted) {
-                                    ScaffoldMessenger.of(context)
-                                        .showSnackBar(
+                                    ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
-                                        content: Text(
-                                            'Removed ${data.city.name}'),
+                                        content:
+                                            Text('Removed ${data.city.name}'),
                                       ),
                                     );
                                   }
@@ -337,16 +336,22 @@ class _PremiumButton extends StatelessWidget {
       valueListenable: service.isPremium,
       builder: (context, isPremium, _) {
         if (isPremium) {
-          return const Padding(
-            padding: EdgeInsets.only(right: 4),
-            child: Icon(Icons.star, color: Color(0xFFF59E0B)),
+          return Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: Icon(Icons.star, color: context.metro.accent),
           );
         }
-        return FilledButton.tonalIcon(
+        final palette = context.metro;
+        return FilledButton.icon(
           onPressed: () => PaywallScreen.open(context, service),
           icon: const Icon(Icons.star_outline, size: 18),
           label: const Text('Premium'),
           style: FilledButton.styleFrom(
+            backgroundColor: palette.accent,
+            foregroundColor: palette.onAccent,
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.zero,
+            ),
             padding: const EdgeInsets.symmetric(horizontal: 12),
             minimumSize: const Size(0, 36),
           ),

@@ -15,17 +15,21 @@ import 'services/location_service.dart';
 import 'services/personality.dart';
 import 'services/purchase_service.dart';
 import 'services/weather_api.dart';
+import 'theme/metro_theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final purchaseService = PurchaseService();
   final personalitySettings = PersonalitySettings();
+  final metroThemeSettings = MetroThemeSettings();
   // Never blocks startup: any store failure just leaves the app free tier.
   unawaited(purchaseService.initialize());
   unawaited(personalitySettings.load());
+  unawaited(metroThemeSettings.load());
   runApp(WeatherApp(
     purchaseService: purchaseService,
     personalitySettings: personalitySettings,
+    metroThemeSettings: metroThemeSettings,
   ));
 }
 
@@ -34,10 +38,12 @@ class WeatherApp extends StatelessWidget {
     super.key,
     required this.purchaseService,
     required this.personalitySettings,
+    required this.metroThemeSettings,
   });
 
   final PurchaseService purchaseService;
   final PersonalitySettings personalitySettings;
+  final MetroThemeSettings metroThemeSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +52,7 @@ class WeatherApp extends StatelessWidget {
         RepositoryProvider<PurchaseService>.value(value: purchaseService),
         RepositoryProvider<PersonalitySettings>.value(
             value: personalitySettings),
+        RepositoryProvider<MetroThemeSettings>.value(value: metroThemeSettings),
       ],
       child: BlocProvider(
         create: (_) => WeatherCubit(
@@ -54,16 +61,16 @@ class WeatherApp extends StatelessWidget {
           locationService: LocationService(),
           store: CityStore(),
         ),
-        child: MaterialApp(
-          title: 'Chance of Bananas',
-          debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            useMaterial3: true,
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFF2B5FA8),
-            ),
-          ),
-          home: const AppRoot(),
+        child: ValueListenableBuilder<MetroPrefs>(
+          valueListenable: metroThemeSettings.prefs,
+          builder: (context, metroPrefs, _) {
+            return MaterialApp(
+              title: 'Chance of Bananas',
+              debugShowCheckedModeBanner: false,
+              theme: metroThemeData(metroPrefs),
+              home: const AppRoot(),
+            );
+          },
         ),
       ),
     );

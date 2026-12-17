@@ -10,11 +10,12 @@ import '../services/premium.dart';
 import '../services/purchase_service.dart';
 import '../widgets/hourly_strip.dart';
 import '../widgets/personality_line.dart';
+import '../theme/metro_theme.dart';
 import '../widgets/weather_art.dart';
 import 'paywall_screen.dart';
 
 /// Full-screen detail for one city, swipable between cities.
-/// Gradient background follows the weather, like the design reference.
+/// Metro pivot inside each city: now / hourly / 10-day.
 class CityDetailScreen extends StatefulWidget {
   const CityDetailScreen({super.key, required this.initialIndex});
 
@@ -51,9 +52,8 @@ class _CityDetailScreenState extends State<CityDetailScreen> {
           );
         }
         final cities = state.cities;
-        final safeIndex = cities.isEmpty
-            ? 0
-            : _pageIndex.clamp(0, cities.length - 1).toInt();
+        final safeIndex =
+            cities.isEmpty ? 0 : _pageIndex.clamp(0, cities.length - 1).toInt();
         return Scaffold(
           body: PageView.builder(
             controller: _pageController,
@@ -74,7 +74,10 @@ class _CityDetailScreenState extends State<CityDetailScreen> {
   }
 }
 
-class _CityDetailPage extends StatelessWidget {
+/// One city page, Metro style: small-caps app title, big light city
+/// name, then a Windows Phone pivot — now / hourly / 10-day.
+/// Swipe sideways still moves between cities; pivot headers are taps.
+class _CityDetailPage extends StatefulWidget {
   const _CityDetailPage({
     required this.data,
     required this.pageIndex,
@@ -88,203 +91,76 @@ class _CityDetailPage extends StatelessWidget {
   final int currentPage;
 
   @override
+  State<_CityDetailPage> createState() => _CityDetailPageState();
+}
+
+class _CityDetailPageState extends State<_CityDetailPage> {
+  int _pivotIndex = 0;
+
+  WeatherData get data => widget.data;
+
+  @override
   Widget build(BuildContext context) {
-    final style = styleForCode(
-      data.current.weatherCode,
-      data.current.isDay,
-    );
+    final palette = context.metro;
     final today = DateTime.now();
     return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: style.gradient,
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
-      ),
+      color: palette.background,
       child: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.arrow_back),
-                    color: Colors.white,
+                    color: palette.foreground,
+                    padding: EdgeInsets.zero,
+                    alignment: Alignment.centerLeft,
                   ),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        Text(
-                          data.city.name,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 28,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Text(
-                          DateFormats.mediumDate(today),
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.8),
-                            fontSize: 14,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 48),
+                  const MetroAppTitle(),
                 ],
               ),
-              const SizedBox(height: 8),
-              WeatherArt(kind: style.art, size: 240),
               Text(
-                '${data.current.temperature.round()}°',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 104,
-                  fontWeight: FontWeight.w800,
-                  height: 1.0,
-                ),
-              ),
-              Text(
-                style.label,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Feels like ${data.current.feelsLike.round()}°',
+                data.city.name.toLowerCase(),
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.85),
-                  fontSize: 15,
+                  color: palette.foreground,
+                  fontSize: 52,
+                  fontWeight: FontWeight.w200,
+                  height: 1.05,
                 ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 20),
-              PersonalityLine(data: data, color: Colors.white),
-              _AlertsSection(data: data),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 20, vertical: 16),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    StatCell(
-                      icon: Icons.wb_sunny_outlined,
-                      value: data.daily.isNotEmpty
-                          ? data.daily.first.uvIndexMax
-                              .toStringAsFixed(0)
-                          : '—',
-                      label: 'UV index',
-                    ),
-                    StatCell(
-                      icon: Icons.air,
-                      value:
-                          '${data.current.windSpeed.toStringAsFixed(1)} m/h',
-                      label: 'Wind',
-                    ),
-                    StatCell(
-                      icon: Icons.water_drop_outlined,
-                      value: '${data.current.humidity}%',
-                      label: 'Humidity',
-                    ),
-                  ],
-                ),
+              Text(
+                DateFormats.mediumDate(today),
+                style: TextStyle(color: palette.muted, fontSize: 15),
+              ),
+              const SizedBox(height: 10),
+              MetroPivot(
+                labels: const ['now', 'hourly', '10-day'],
+                selectedIndex: _pivotIndex,
+                onSelected: (i) => setState(() => _pivotIndex = i),
               ),
               const SizedBox(height: 16),
-              HourlyStrip(hourly: data.hourly),
-              const SizedBox(height: 16),
-              ValueListenableBuilder<bool>(
-                valueListenable:
-                    context.read<PurchaseService>().isPremium,
-                builder: (context, isPremium, _) {
-                  if (!isPremium) return _lockedForecastCard(context);
-                  return Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 18, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: Column(
-                      children: data.daily.map((d) {
-                    final dayStyle = styleForCode(d.weatherCode, true);
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 7),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 64,
-                            child: Text(
-                              DateFormats.dayLabel(d.date, today),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          WeatherArt(kind: dayStyle.art, size: 30),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              shortLabelForCode(d.weatherCode),
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.85),
-                                fontSize: 14,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            '${d.tempMin.round()}°',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.7),
-                              fontSize: 15,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            '${d.tempMax.round()}°',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                      }).toList(),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 20),
-              if (pageCount > 1)
+              if (_pivotIndex == 0) _buildNow(context),
+              if (_pivotIndex == 1) _buildHourly(context),
+              if (_pivotIndex == 2) _buildTenDay(context, today),
+              const SizedBox(height: 24),
+              if (widget.pageCount > 1)
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(pageCount, (i) {
-                    final active = i == currentPage;
+                  children: List.generate(widget.pageCount, (i) {
+                    final active = i == widget.currentPage;
                     return Container(
                       width: active ? 22 : 9,
                       height: 9,
                       margin: const EdgeInsets.symmetric(horizontal: 4),
-                      decoration: BoxDecoration(
-                        color: active
-                            ? Colors.white
-                            : Colors.white.withValues(alpha: 0.45),
-                        borderRadius: BorderRadius.circular(5),
-                      ),
+                      color: active
+                          ? palette.accent
+                          : palette.muted.withValues(alpha: 0.4),
                     );
                   }),
                 ),
@@ -295,46 +171,249 @@ class _CityDetailPage extends StatelessWidget {
     );
   }
 
+  Widget _buildNow(BuildContext context) {
+    final palette = context.metro;
+    final style = styleForCode(
+      data.current.weatherCode,
+      data.current.isDay,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Text(
+              '${data.current.temperature.round()}°',
+              style: TextStyle(
+                color: palette.foreground,
+                fontSize: 120,
+                fontWeight: FontWeight.w200,
+                height: 1.0,
+              ),
+            ),
+            const Spacer(),
+            WeatherArt(kind: style.art, size: 130),
+          ],
+        ),
+        Text(
+          style.label,
+          style: TextStyle(
+            color: palette.accent,
+            fontSize: 24,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Feels like ${data.current.feelsLike.round()}°',
+          style: TextStyle(color: palette.muted, fontSize: 16),
+        ),
+        const SizedBox(height: 12),
+        PersonalityLine(data: data),
+        _AlertsSection(data: data),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: StatCell(
+                icon: Icons.wb_sunny_outlined,
+                value: data.daily.isNotEmpty
+                    ? data.daily.first.uvIndexMax.toStringAsFixed(0)
+                    : '—',
+                label: 'UV index',
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: StatCell(
+                icon: Icons.air,
+                value: '${data.current.windSpeed.toStringAsFixed(1)} m/h',
+                label: 'Wind',
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: StatCell(
+                icon: Icons.water_drop_outlined,
+                value: '${data.current.humidity}%',
+                label: 'Humidity',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        HourlyStrip(hourly: data.hourly),
+      ],
+    );
+  }
+
+  Widget _buildHourly(BuildContext context) {
+    final palette = context.metro;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        HourlyStrip(hourly: data.hourly),
+        const SizedBox(height: 16),
+        for (var i = 0; i < data.hourly.length; i++) ...[
+          Container(
+            color: palette.tile,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 76,
+                  child: Text(
+                    i == 0 ? 'now' : DateFormats.hourLabel(data.hourly[i].time),
+                    style: TextStyle(
+                      color: i == 0 ? palette.accent : palette.foreground,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                WeatherArt(
+                  kind: styleForCode(data.hourly[i].weatherCode, true).art,
+                  size: 34,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    shortLabelForCode(data.hourly[i].weatherCode),
+                    style: TextStyle(color: palette.muted, fontSize: 15),
+                  ),
+                ),
+                Text(
+                  '${data.hourly[i].temperature.round()}°',
+                  style: TextStyle(
+                    color: palette.foreground,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w300,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildTenDay(BuildContext context, DateTime today) {
+    final palette = context.metro;
+    return ValueListenableBuilder<bool>(
+      valueListenable: context.read<PurchaseService>().isPremium,
+      builder: (context, isPremium, _) {
+        if (!isPremium) return _lockedForecastCard(context);
+        return Column(
+          children: [
+            for (final d in data.daily) ...[
+              Container(
+                color: palette.tile,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 76,
+                      child: Text(
+                        DateFormats.dayLabel(d.date, today),
+                        style: TextStyle(
+                          color: palette.foreground,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    WeatherArt(
+                      kind: styleForCode(d.weatherCode, true).art,
+                      size: 34,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        shortLabelForCode(d.weatherCode),
+                        style: TextStyle(color: palette.muted, fontSize: 15),
+                      ),
+                    ),
+                    Text(
+                      '${d.tempMin.round()}°',
+                      style: TextStyle(color: palette.muted, fontSize: 16),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      '${d.tempMax.round()}°',
+                      style: TextStyle(
+                        color: palette.foreground,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w300,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
   /// Shown instead of the 10-day forecast for free users: a locked state
   /// with an upgrade prompt, never a blank area.
   Widget _lockedForecastCard(BuildContext context) {
+    return _LockedCard(
+      icon: Icons.lock_outline,
+      title: '10-day forecast',
+      message: 'Premium unlocks the full 10-day forecast.',
+    );
+  }
+}
+
+/// Flat Metro locked-feature tile with an upgrade prompt.
+class _LockedCard extends StatelessWidget {
+  const _LockedCard({
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.metro;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(24),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 22),
+      color: palette.tile,
       child: Column(
         children: [
-          const Icon(Icons.lock_outline, color: Colors.white, size: 32),
-          const SizedBox(height: 8),
-          const Text(
-            '10-day forecast',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 4),
+          Icon(icon, color: palette.accent, size: 36),
+          const SizedBox(height: 10),
           Text(
-            'Premium unlocks the full 10-day forecast.',
-            textAlign: TextAlign.center,
+            title,
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.85),
-              fontSize: 14,
+              color: palette.foreground,
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 6),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: palette.muted, fontSize: 15),
+          ),
+          const SizedBox(height: 16),
           FilledButton(
             onPressed: () => PaywallScreen.open(
               context,
               context.read<PurchaseService>(),
-            ),
-            style: FilledButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: const Color(0xFF1A1A2E),
             ),
             child: const Text('See Premium'),
           ),
@@ -382,49 +461,10 @@ class _AlertsSection extends StatelessWidget {
   }
 
   Widget _lockedAlertsCard(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Column(
-        children: [
-          const Icon(Icons.warning_amber_rounded,
-              color: Colors.white, size: 32),
-          const SizedBox(height: 8),
-          const Text(
-            'Severe weather alerts',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Premium unlocks official severe-weather alerts for this city.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.85),
-              fontSize: 14,
-            ),
-          ),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: () => PaywallScreen.open(
-              context,
-              context.read<PurchaseService>(),
-            ),
-            style: FilledButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: const Color(0xFF1A1A2E),
-            ),
-            child: const Text('See Premium'),
-          ),
-        ],
-      ),
+    return const _LockedCard(
+      icon: Icons.warning_amber_rounded,
+      title: 'Severe weather alerts',
+      message: 'Premium unlocks official severe-weather alerts for this city.',
     );
   }
 }
@@ -454,7 +494,7 @@ class _AlertCardState extends State<_AlertCard> {
       case 'minor':
         return const Color(0xFFFFEB3B);
       default:
-        return Colors.white;
+        return const Color(0xFFB3B3B3);
     }
   }
 
@@ -479,11 +519,9 @@ class _AlertCardState extends State<_AlertCard> {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.16),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: _severityColor.withValues(alpha: 0.6),
-            width: 1.5,
+          color: context.metro.tile,
+          border: Border(
+            left: BorderSide(color: _severityColor, width: 5),
           ),
         ),
         child: Column(
@@ -497,8 +535,8 @@ class _AlertCardState extends State<_AlertCard> {
                 Expanded(
                   child: Text(
                     alert.event,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: context.metro.foreground,
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
                     ),
@@ -508,7 +546,7 @@ class _AlertCardState extends State<_AlertCard> {
                   _expanded
                       ? Icons.keyboard_arrow_up
                       : Icons.keyboard_arrow_down,
-                  color: Colors.white.withValues(alpha: 0.8),
+                  color: context.metro.muted,
                 ),
               ],
             ),
@@ -517,7 +555,7 @@ class _AlertCardState extends State<_AlertCard> {
               Text(
                 _endsLabel,
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.85),
+                  color: context.metro.muted,
                   fontSize: 13,
                 ),
               ),
@@ -527,7 +565,7 @@ class _AlertCardState extends State<_AlertCard> {
               Text(
                 alert.headline,
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.9),
+                  color: context.metro.foreground,
                   fontSize: 14,
                 ),
               ),
@@ -538,17 +576,17 @@ class _AlertCardState extends State<_AlertCard> {
                 Text(
                   alert.description,
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.85),
+                    color: context.metro.muted,
                     fontSize: 14,
                   ),
                 ),
               ],
               if (alert.instruction.isNotEmpty) ...[
                 const SizedBox(height: 10),
-                const Text(
+                Text(
                   'What to do:',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: context.metro.foreground,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
@@ -557,7 +595,7 @@ class _AlertCardState extends State<_AlertCard> {
                 Text(
                   alert.instruction,
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.85),
+                    color: context.metro.muted,
                     fontSize: 14,
                   ),
                 ),
@@ -567,7 +605,7 @@ class _AlertCardState extends State<_AlertCard> {
                 Text(
                   'Areas: ${alert.area}',
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.7),
+                    color: context.metro.muted,
                     fontSize: 13,
                   ),
                 ),

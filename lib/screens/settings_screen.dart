@@ -5,9 +5,11 @@ import '../cubit/weather_cubit.dart';
 import '../cubit/weather_state.dart';
 import '../services/personality.dart';
 import '../services/purchase_service.dart';
+import '../theme/metro_theme.dart';
 import 'paywall_screen.dart';
 
-/// Settings: Premium state plus the weather personality (Premium only).
+/// Settings, Metro style: appearance (accent + background), Premium
+/// state, plus the weather personality (Premium only).
 ///
 /// Free users see the personality section as a locked card with an
 /// upgrade prompt, same pattern as the locked forecast and radar.
@@ -25,20 +27,22 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final purchaseService = context.read<PurchaseService>();
+    final palette = context.metro;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: palette.background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: palette.background,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Color(0xFF1A1A2E)),
+          icon: Icon(Icons.arrow_back, color: palette.foreground),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Settings',
+        title: Text(
+          'settings',
           style: TextStyle(
-            color: Color(0xFF1A1A2E),
-            fontWeight: FontWeight.w800,
+            color: palette.foreground,
+            fontSize: 34,
+            fontWeight: FontWeight.w300,
           ),
         ),
       ),
@@ -46,14 +50,16 @@ class SettingsScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
+            const _AppearanceSection(),
+            const SizedBox(height: 28),
             const _PremiumRow(),
             const SizedBox(height: 20),
-            const Text(
-              'Weather personality',
+            Text(
+              'weather personality',
               style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF1A1A2E),
+                fontSize: 26,
+                fontWeight: FontWeight.w300,
+                color: palette.foreground,
               ),
             ),
             const SizedBox(height: 8),
@@ -86,12 +92,14 @@ class _PremiumRow extends StatelessWidget {
           return Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF7E6),
-              borderRadius: BorderRadius.circular(18),
+              color: context.metro.tile,
+              border: Border(
+                left: BorderSide(color: context.metro.accent, width: 5),
+              ),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.star, color: Color(0xFFF59E0B), size: 28),
+                Icon(Icons.star, color: context.metro.accent, size: 28),
                 SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -100,15 +108,17 @@ class _PremiumRow extends StatelessWidget {
                       Text(
                         "You're Premium",
                         style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF1A1A2E),
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: context.metro.foreground,
                         ),
                       ),
                       Text(
                         'All features unlocked.',
-                        style:
-                            TextStyle(fontSize: 14, color: Color(0xFF555555)),
+                        style: TextStyle(
+                          fontSize: 15,
+                          color: context.metro.muted,
+                        ),
                       ),
                     ],
                   ),
@@ -158,12 +168,12 @@ class _PersonalityControls extends StatelessWidget {
             ),
             if (enabled) ...[
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Personality',
                 style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF1A1A2E),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: context.metro.foreground,
                 ),
               ),
               RadioGroup<Personality>(
@@ -222,27 +232,25 @@ class _PreviewLine extends StatelessWidget {
         return Container(
           width: double.infinity,
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF3F4F6),
-            borderRadius: BorderRadius.circular(14),
-          ),
+          decoration: BoxDecoration(color: context.metro.tile),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Preview',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF888888),
+                  color: context.metro.muted,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 line,
-                style: const TextStyle(
-                  fontSize: 15,
+                style: TextStyle(
+                  fontSize: 16,
                   fontStyle: FontStyle.italic,
+                  color: context.metro.foreground,
                 ),
               ),
             ],
@@ -263,29 +271,25 @@ class _LockedPersonalityCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF3F4F6),
-        borderRadius: BorderRadius.circular(18),
-      ),
+      decoration: BoxDecoration(color: context.metro.tile),
       child: Column(
         children: [
-          const Icon(Icons.lock_outline,
-              size: 32, color: Color(0xFF2B5FA8)),
+          Icon(Icons.lock_outline, size: 34, color: context.metro.accent),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Snarky weather dialogue',
             style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF1A1A2E),
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: context.metro.foreground,
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Premium unlocks weather with personality — snarky, friendly, '
             'or professional.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14, color: Color(0xFF555555)),
+            style: TextStyle(fontSize: 15, color: context.metro.muted),
           ),
           const SizedBox(height: 12),
           FilledButton(
@@ -301,3 +305,73 @@ class _LockedPersonalityCard extends StatelessWidget {
   }
 }
 
+/// Metro personalization, Windows Phone style: pick an accent color
+/// and a dark or light background. Free for everyone — it is the
+/// app's look, not a Premium feature.
+class _AppearanceSection extends StatelessWidget {
+  const _AppearanceSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.metro;
+    final settings = context.read<MetroThemeSettings>();
+    return ValueListenableBuilder<MetroPrefs>(
+      valueListenable: settings.prefs,
+      builder: (context, prefs, _) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'appearance',
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w300,
+                color: palette.foreground,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Accent color',
+              style: TextStyle(fontSize: 16, color: palette.muted),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final accent in MetroAccent.values)
+                  GestureDetector(
+                    onTap: () => settings.setAccent(accent),
+                    child: Container(
+                      width: 52,
+                      height: 52,
+                      color: accent.color,
+                      child: prefs.accent == accent
+                          ? Icon(Icons.check, color: accent.onColor, size: 28)
+                          : null,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              prefs.accent.label,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: palette.foreground,
+              ),
+            ),
+            SwitchListTile(
+              title: const Text('Dark background'),
+              subtitle: const Text('Off for the light Metro look.'),
+              value: prefs.darkBackground,
+              onChanged: (value) => settings.setDarkBackground(value),
+              contentPadding: EdgeInsets.zero,
+            ),
+          ],
+        );
+      },
+    );
+  }
+}

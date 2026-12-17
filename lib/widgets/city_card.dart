@@ -4,9 +4,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../models/weather.dart';
 import '../models/weather_codes.dart';
 import '../services/purchase_service.dart';
+import '../theme/metro_theme.dart';
 import 'weather_art.dart';
 
-/// One colorful city card on the home list, like the design reference.
+/// One city as a Metro Live Tile: flat color, square corners, big
+/// light temperature, city name at the bottom like a Windows Phone
+/// tile label. The GPS city wears the user's accent color; saved
+/// cities wear a flat color from their weather.
 class CityCard extends StatelessWidget {
   const CityCard({
     super.key,
@@ -21,32 +25,23 @@ class CityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.metro;
     final style = styleForCode(
       data.current.weatherCode,
       data.current.isDay,
     );
+    final tileColor =
+        data.city.isCurrentLocation ? palette.accent : style.gradient.last;
+    final ink =
+        tileColor.computeLuminance() > 0.35 ? Colors.black : Colors.white;
     return GestureDetector(
       onTap: onTap,
       onLongPress: onLongPress,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: style.cardGradient,
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: [
-            BoxShadow(
-              color: style.cardGradient.last.withValues(alpha: 0.35),
-              blurRadius: 16,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
+        margin: const EdgeInsets.only(bottom: 12),
+        color: tileColor,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 18, 10, 18),
+          padding: const EdgeInsets.fromLTRB(18, 14, 8, 14),
           child: Row(
             children: [
               Expanded(
@@ -55,21 +50,20 @@ class CityCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      data.city.name,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 26,
-                        fontWeight: FontWeight.w700,
+                      '${data.current.temperature.round()}°',
+                      style: TextStyle(
+                        color: ink,
+                        fontSize: 64,
+                        fontWeight: FontWeight.w200,
+                        height: 1.0,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 4),
                     Text(
                       style.label,
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.85),
-                        fontSize: 15,
+                        color: ink.withValues(alpha: 0.85),
+                        fontSize: 16,
                       ),
                     ),
                     ValueListenableBuilder<bool>(
@@ -80,14 +74,11 @@ class CityCard extends StatelessWidget {
                           return const SizedBox.shrink();
                         }
                         return Padding(
-                          padding: const EdgeInsets.only(top: 6),
+                          padding: const EdgeInsets.only(top: 8),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFD32F2F),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
+                            color: const Color(0xFFD32F2F),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -115,20 +106,21 @@ class CityCard extends StatelessWidget {
                         );
                       },
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 10),
                     Text(
-                      '${data.current.temperature.round()}°',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 58,
-                        fontWeight: FontWeight.w800,
-                        height: 1.0,
+                      data.city.name,
+                      style: TextStyle(
+                        color: ink,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
               ),
-              WeatherArt(kind: style.art, size: 118),
+              WeatherArt(kind: style.art, size: 104),
             ],
           ),
         ),

@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../models/weather.dart';
 import '../services/personality.dart';
 import '../services/purchase_service.dart';
+import '../theme/metro_theme.dart';
 
 /// One playful weather line under the current conditions, when the user
 /// is Premium and has dialogue turned on. Free users, and anyone with the
@@ -12,15 +13,15 @@ class PersonalityLine extends StatelessWidget {
   const PersonalityLine({
     super.key,
     required this.data,
-    this.color = const Color(0xFF1A1A2E),
+    this.color,
   });
 
   /// The city whose current conditions the line describes.
   final WeatherData data;
 
-  /// Text color: dark on the white Home screen, white on the Details
-  /// screen's gradient.
-  final Color color;
+  /// Text color; defaults to the Metro foreground for the current
+  /// background.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -43,15 +44,14 @@ class PersonalityLine extends StatelessWidget {
               variant: PersonalityDialogue.dailyVariant(),
             );
             return Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
               child: Text(
                 line,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 15,
                   fontStyle: FontStyle.italic,
-                  color: color,
+                  color: color ?? context.metro.foreground,
                 ),
               ),
             );

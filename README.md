@@ -1,18 +1,21 @@
 # Chance of Bananas
 
 Discover the weather in your city and plan your day correctly — a Flutter
-weather app built to match the design from
-[Flutter Awesome](https://flutterawesome.com/a-flutter-weather-app-that-discover-the-weather-in-your-city/amp/).
+weather app in Metro (Windows Phone) style, matching the Nanatech
+website redesign: flat Live Tiles, pivot navigation, big light type,
+pickable accent color (banana yellow default, cobalt in the picker),
+dark or light background.
 
 ## Screens
 
 | Screen | What it does |
 | --- | --- |
-| **Splash** | Blue → teal → yellow gradient, sun + cloud art, spinner while the first weather loads |
-| **Onboarding** | "Weather App — Discover the weather in your city and plan your day correctly", blue arrow button (first launch only) |
-| **Home** | "Weather" title, city search bar, colorful city cards (gradient follows the weather) — tap a card to open it, long-press to remove it, pull down to refresh |
-| **City detail** | Full-screen gradient that changes with the weather, big 3D-style cloud art, huge temperature, feels-like, UV / wind / humidity stats, hourly strip, 7-day forecast — swipe sideways between cities |
-| **Error** | Friendly "Opps!" screen with retry when nothing can load |
+| **Splash** | Flat Metro background, "chance of bananas" wordmark, accent spinner while the first weather loads |
+| **Onboarding** | Big light "weather" headline, tagline, square accent arrow tile (first launch only) |
+| **Home** | Small-caps app title, big light "weather" header, square search field, city Live Tiles (GPS city in your accent color, saved cities in flat weather colors) — tap a tile to open it, long-press to remove it, pull down to refresh |
+| **City detail** | Metro pivot — **now** (huge light temperature, feels-like, UV / wind / humidity stat tiles, hourly tile strip, alerts) / **hourly** (full hour list) / **10-day** (Premium) — swipe sideways between cities |
+| **Settings** | Appearance: accent color picker + dark/light background toggle; Premium state; weather personality (Premium) |
+| **Error** | Friendly "opps!" screen with square accent retry button when nothing can load |
 
 ## How it works
 
@@ -26,10 +29,28 @@ weather app built to match the design from
   First launch seeds Maui, San Diego, and Aswan (the cities from the design),
   plus your GPS city on top when location is available.
 
+## Metro redesign status (Dec 16, 2026)
+
+- [x] Metro theme core (`lib/theme/metro_theme.dart`): accent picker
+  (banana default, cobalt + 6 more), dark/light background, flat
+  square-corner ThemeData, pivot header widget. Choices persist on
+  device (`metro_accent`, `metro_dark_background`).
+- [x] All screens restyled: splash, onboarding, home Live Tiles,
+  city detail pivot (now / hourly / 10-day), settings appearance
+  section, paywall, radar chrome, error screens.
+- [x] `flutter analyze` clean; tests pass (79 before + 6 Metro theme
+  tests). Preview renders in `metro-screenshots/`.
+- [ ] Antonio reviews on a real phone (install via CI build) and
+  approves before any GitHub push — redesign is local-only until then.
+- [ ] After approval: push, CI APK, delete older APK artifacts so
+  only the latest build is public.
+- Note: no Classic/Metro theme toggle — Metro is the look; accent +
+  background personalization replaces it (keeping both layouts would
+  double every future UI change).
+
 ## Run it (WSL — same as the Nanatech app)
 
-Flutter is **not** installed in the Muse VM, so this project has not been
-compiled yet. Run these in WSL where Flutter is already set up:
+Run these in WSL where Flutter is already set up:
 
 ```bash
 cd ~/weather-app            # or wherever you copied the project

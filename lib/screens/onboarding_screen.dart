@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/weather_codes.dart';
+import '../theme/metro_theme.dart';
 import '../widgets/weather_art.dart';
 
-/// Onboarding: same gradient as the splash, white card at the bottom with
-/// "Weather App" + the tagline and a blue arrow button to continue.
+/// Onboarding, Metro style: flat background, big light lowercase
+/// headline, square accent arrow tile to continue (first launch only).
 class OnboardingScreen extends StatelessWidget {
   const OnboardingScreen({super.key, required this.onDone});
 
@@ -12,133 +13,77 @@ class OnboardingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.metro;
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              Color(0xFF4A90E2),
-              Color(0xFF5BC8A8),
-              Color(0xFFFFC93C),
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
-        child: Column(
-          children: [
-            Expanded(
-              child: Center(
-                child: SizedBox(
-                  height: 300,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      const Positioned(
-                        top: 0,
-                        left: 30,
-                        child: WeatherArt(
-                          kind: WeatherArtKind.clearDay,
-                          size: 180,
-                        ),
-                      ),
-                      Positioned(
-                        top: 80,
-                        child: WeatherArt(
-                          kind: WeatherArtKind.rain,
-                          size: 260,
-                        ),
-                      ),
-                    ],
-                  ),
+      backgroundColor: palette.background,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const MetroAppTitle(),
+              const Spacer(flex: 2),
+              const WeatherArt(
+                kind: WeatherArtKind.partlyDay,
+                size: 200,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'weather',
+                style: TextStyle(
+                  color: palette.foreground,
+                  fontSize: 64,
+                  fontWeight: FontWeight.w200,
+                  height: 1.05,
                 ),
               ),
-            ),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(28, 24, 28, 36),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(40)),
+              const SizedBox(height: 10),
+              Text(
+                'Discover the weather in your city\nand plan your day correctly',
+                style: TextStyle(
+                  color: palette.muted,
+                  fontSize: 18,
+                  height: 1.4,
+                ),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+              const Spacer(flex: 3),
+              Row(
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _dot(true),
-                      const SizedBox(width: 8),
-                      _dot(false),
-                      const SizedBox(width: 8),
-                      _dot(false),
-                    ],
-                  ),
-                  const SizedBox(height: 22),
-                  const Text(
-                    'Weather App',
-                    style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF1A1A2E),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'Discover the weather in your city\nand plan your day correctly',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Color(0xFF6B7280),
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 28),
+                  _dot(context, true),
+                  const SizedBox(width: 8),
+                  _dot(context, false),
+                  const SizedBox(width: 8),
+                  _dot(context, false),
+                  const Spacer(),
                   GestureDetector(
                     onTap: onDone,
                     child: Container(
                       width: 72,
                       height: 72,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF4A90E2), Color(0xFF2B5FA8)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        border: Border.all(color: Colors.white, width: 3),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF2B5FA8).withValues(alpha: 0.35),
-                            blurRadius: 16,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                      child: const Icon(
+                      color: palette.accent,
+                      child: Icon(
                         Icons.arrow_forward,
-                        color: Colors.white,
-                        size: 32,
+                        color: palette.onAccent,
+                        size: 34,
                       ),
                     ),
                   ),
                 ],
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _dot(bool active) => Container(
-        width: 10,
-        height: 10,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: active
-              ? const Color(0xFF2B5FA8)
-              : const Color(0xFFD1D5DB),
-        ),
-      );
+  Widget _dot(BuildContext context, bool active) {
+    final palette = context.metro;
+    return Container(
+      width: 12,
+      height: 12,
+      color: active ? palette.accent : palette.tile,
+    );
+  }
 }
